@@ -6,6 +6,8 @@
  *
  * Triggers:
  *   - iframe `load` event (initial + after live-reload cache-bust)
+ *   - the iframe's webfonts finishing load (contentDocument.fonts.ready),
+ *     since display=swap fonts change text metrics after `load`
  *   - window resize (debounced)
  *
  * No stacking: checkOverflow only acts on a state CHANGE (fit <-> over),
@@ -98,7 +100,21 @@
             // Reset state so every reload re-evaluates and refreshes the
             // measurement once fonts/layout have settled.
             lastState = null;
+            // Fallback re-check in case FontFaceSet is unavailable or
+            // fonts.ready is slow to resolve.
             scheduleCheck(600);
+            // Preferred re-check: webfonts load asynchronously after `load`
+            // and (with display=swap) change text metrics when they swap in,
+            // so re-measure as soon as the iframe's fonts are ready rather
+            // than reporting overflow against fallback-font metrics.
+            try {
+                const fonts = frame.contentDocument && frame.contentDocument.fonts;
+                if (fonts && fonts.ready) {
+                    fonts.ready.then(() => scheduleCheck(0)).catch(() => {});
+                }
+            } catch (e) {
+                // Cross-origin or detached doc; rely on the timeout fallback.
+            }
         });
     }
 

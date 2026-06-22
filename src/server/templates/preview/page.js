@@ -44,7 +44,8 @@ function getClientScripts(resumeCheckboxes, externalPathsJson) {
             .replace('${resumeCheckboxes}', resumeCheckboxes)
             .replace('${externalPathsJson}', externalPathsJson),
         readScript('update-banner.js'),
-        readScript('live-reload.js')
+        readScript('live-reload.js'),
+        readScript('overflow-check.js')
     ];
     return scripts.join('\n\n');
 }
